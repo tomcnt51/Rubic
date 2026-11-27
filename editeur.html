@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Éditeur de stack - Rubic</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #0b0b0f; color: #fff; font-family: system-ui, sans-serif; }
+  body { padding: 12px; }
+  .haut { display: flex; gap: 8px; margin-bottom: 8px; }
+  #nom { flex: 1; min-width: 0; padding: 12px; font-size: 16px; border: none; border-radius: 10px; background: #1a1a22; color: #fff; }
+  .btn { background: #2b2b36; color: #fff; border: none; border-radius: 10px; padding: 12px 14px; font-size: 16px; }
+  .ok { background: #2a9d4a; font-weight: 600; }
+  #scene { height: 300px; perspective: 800px; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; }
+  #cube { position: relative; width: 170px; height: 170px; transform-style: preserve-3d; }
+  .face { position: absolute; top: 0; left: 0; width: 170px; height: 170px; display: grid;
+    grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4px; padding: 4px;
+    background: #000; backface-visibility: hidden; }
+  .f { background: #3a3a44; border-radius: 6px; }
+  #face-F { transform: translateZ(85px); }
+  #face-B { transform: rotateY(180deg) translateZ(85px); }
+  #face-R { transform: rotateY(90deg) translateZ(85px); }
+  #face-L { transform: rotateY(-90deg) translateZ(85px); }
+  #face-U { transform: rotateX(90deg) translateZ(85px); }
+  #face-D { transform: rotateX(-90deg) translateZ(85px); }
+  #info { text-align: center; color: #aaa; font-size: 14px; min-height: 20px; }
+  .palette { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+  .coul { width: 44px; height: 56px; border-radius: 12px; border: 3px solid transparent; font-weight: 700;
+    font-size: 16px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; }
+  .coul.actif { border-color: #fff; }
+  .bas { display: flex; gap: 8px; margin-top: 8px; }
+  .bas .btn { flex: 1; }
+</style>
+</head>
+<body>
+<div class="haut">
+  <input id="nom" placeholder="Nom du stack" maxlength="30">
+  <button class="btn ok" id="enreg">Enregistrer</button>
+</div>
+<div id="scene"><div id="cube"></div></div>
+<div id="info"></div>
+<div class="palette" id="palette"></div>
+<div class="bas">
+  <button class="btn" id="vider">Tout effacer</button>
+  <button class="btn" onclick="location.href='parametres.html'">Retour</button>
+</div>
+
+<script>
+function lire(c, d) { try { var v = localStorage.getItem(c); return v === null ? d : v; } catch (e) { return d; } }
+function ecrire(c, v) { try { localStorage.setItem(c, v); } catch (e) {} }
+
+var COUL = { W: '#ffffff', Y: '#ffd500', G: '#009b48', B: '#0046ad', R: '#b71234', O: '#ff5800' };
+var TEXTE = { W: '#000', Y: '#000', G: '#000', B: '#fff', R: '#fff', O: '#000' };
+var NOMS = { W: 'blanc', Y: 'jaune', G: 'vert', B: 'bleu', R: 'rouge', O: 'orange' };
+var FACES = ['U', 'L', 'F', '
