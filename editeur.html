@@ -53,4 +53,143 @@ function ecrire(c, v) { try { localStorage.setItem(c, v); } catch (e) {} }
 var COUL = { W: '#ffffff', Y: '#ffd500', G: '#009b48', B: '#0046ad', R: '#b71234', O: '#ff5800' };
 var TEXTE = { W: '#000', Y: '#000', G: '#000', B: '#fff', R: '#fff', O: '#000' };
 var NOMS = { W: 'blanc', Y: 'jaune', G: 'vert', B: 'bleu', R: 'rouge', O: 'orange' };
-var FACES = ['U', 'L', 'F', '
+var FACES = ['U', 'L', 'F', 'R', 'B', 'D'];
+
+var slot = parseInt(new URLSearchParams(location.search).get('s'), 10);
+if (!(slot >= 0 && slot <= 7)) slot = 0;
+
+var stacks;
+try { stacks = JSON.parse(lire('rubic_stacks', 'null')); } catch (e) { stacks = null; }
+if (!Array.isArray(stacks) || stacks.length !== 8) stacks = [null, null, null, null, null, null, null, null];
+
+var faces = {};
+FACES.forEach(function (f) { faces[f] = [null, null, null, null, null, null, null, null, null]; });
+if (stacks[slot] && stacks[slot].faces) {
+  document.getElementById('nom').value = stacks[slot].nom || '';
+  FACES.forEach(function (f) {
+    if (Array.isArray(stacks[slot].faces[f])) faces[f] = stacks[slot].faces[f].slice();
+  });
+}
+
+// ---- Construction du cube ----
+var cube = document.getElementById('cube');
+FACES.forEach(function (f) {
+  var d = document.createElement('div');
+  d.className = 'face';
+  d.id = 'face-' + f;
+  for (var i = 0; i < 9; i++) {
+    var c = document.createElement('div');
+    c.className = 'f';
+    c.dataset.f = f;
+    c.dataset.i = i;
+    d.appendChild(c);
+  }
+  cube.appendChild(d);
+});
+
+// ---- Palette ----
+var choix = 'W';
+var pal = document.getElementById('palette');
+Object.keys(COUL).forEach(function (k) {
+  var b = document.createElement('div');
+  b.className = 'coul';
+  b.id = 'c-' + k;
+  b.style.background = COUL[k];
+  b.style.color = TEXTE[k];
+  b.onclick = function () { choix = k; majPalette(); };
+  pal.appendChild(b);
+});
+var g = document.createElement('div');
+g.className = 'coul';
+g.id = 'c-X';
+g.style.background = '#444';
+g.style.alignItems = 'center';
+g.textContent = '✕';
+g.onclick = function () { choix = 'X'; majPalette(); };
+pal.appendChild(g);
+
+function majPalette() {
+  Object.keys(COUL).concat(['X']).forEach(function (k) {
+    document.getElementById('c-' + k).classList.toggle('actif', k === choix);
+  });
+}
+
+function compter() {
+  var n = { W: 0, Y: 0, G: 0, B: 0, R: 0, O: 0 };
+  FACES.forEach(function (f) { faces[f].forEach(function (v) { if (v) n[v]++; }); });
+  return n;
+}
+
+function dessiner() {
+  FACES.forEach(function (f) {
+    var els = document.getElementById('face-' + f).children;
+    for (var i = 0; i < 9; i++) els[i].style.background = faces[f][i] ? COUL[faces[f][i]] : '#3a3a44';
+  });
+  var n = compter(), total = 0;
+  Object.keys(COUL).forEach(function (k) {
+    total += n[k];
+    document.getElementById('c-' + k).textContent = 9 - n[k];
+  });
+  document.getElementById('info').textContent = (54 - total) + ' à placer';
+}
+
+function poser(f, i) {
+  if (choix === 'X') { faces[f][i] = null; dessiner(); return; }
+  if (faces[f][i] === choix) return;
+  if (compter()[choix] >= 9) {
+    document.getElementById('info').textContent = 'Plus de ' + NOMS[choix] + ' disponible';
+    return;
+  }
+  faces[f][i] = choix;
+  dessiner();
+}
+
+// ---- Rotation au doigt + toucher pour colorier ----
+var ax = -25, ay = -35;
+function tourner() { cube.style.transform = 'rotateX(' + ax + 'deg) rotateY(' + ay + 'deg)'; }
+
+var scene = document.getElementById('scene');
+var dep = null, bouge = false, cible = null, px = 0, py = 0;
+scene.addEventListener('pointerdown', function (e) {
+  dep = [e.clientX, e.clientY]; px = e.clientX; py = e.clientY; bouge = false; cible = e.target;
+});
+scene.addEventListener('pointermove', function (e) {
+  if (!dep) return;
+  if (!bouge && Math.abs(e.clientX - dep[0]) + Math.abs(e.clientY - dep[1]) < 8) return;
+  bouge = true;
+  ay += (e.clientX - px) * 0.6;
+  ax -= (e.clientY - py) * 0.6;
+  ax = Math.max(-90, Math.min(90, ax));
+  px = e.clientX; py = e.clientY;
+  tourner();
+});
+scene.addEventListener('pointerup', function () {
+  if (dep && !bouge && cible && cible.dataset && cible.dataset.f) {
+    poser(cible.dataset.f, parseInt(cible.dataset.i, 10));
+  }
+  dep = null;
+});
+scene.addEventListener('pointercancel', function () { dep = null; });
+
+// ---- Boutons ----
+document.getElementById('vider').onclick = function () {
+  FACES.forEach(function (f) { faces[f] = [null, null, null, null, null, null, null, null, null]; });
+  dessiner();
+};
+document.getElementById('enreg').onclick = function () {
+  var n = compter(), total = 0;
+  Object.keys(n).forEach(function (k) { total += n[k]; });
+  if (total < 54) { alert('Il reste ' + (54 - total) + ' autocollants à placer.'); return; }
+  var nom = document.getElementById('nom').value.trim() || ('Stack ' + (slot + 1));
+  stacks[slot] = { nom: nom, faces: faces };
+  ecrire('rubic_stacks', JSON.stringify(stacks));
+  alert('Stack enregistré.');
+  location.href = 'parametres.html';
+};
+
+tourner();
+majPalette();
+dessiner();
+</script>
+</body>
+</html>
