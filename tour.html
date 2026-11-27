@@ -27,9 +27,9 @@ function lire(c, d) { try { var v = localStorage.getItem(c); return v === null ?
 function ecrire(c, v) { try { localStorage.setItem(c, v); } catch (e) {} }
 
 // ---- Réglages du tour (modifiables ici) ----
+var ECHELLE = 0.7;      // taille du cube (1 = grand, 0.5 = petit)
 var MIN_COUPS = 3;      // nombre de coups avant que le point puisse apparaître
 var IDLE_MS = 10000;    // 10 secondes sans toucher le cube
-var SEUIL_PIVOT = 150;  // rotation de la vue (en degrés) qui déclenche le changement de stack
 
 var S = 90;
 var COUL = { W: '#ffffff', Y: '#ffd500', G: '#009b48', B: '#0046ad', R: '#b71234', O: '#ff5800' };
@@ -144,7 +144,8 @@ function construire(faces) {
 }
 
 // ---- Rotation d'une couche ----
-var anim = false, moves = 0, lastMove = Date.now(), pret = false, permute = false, cumul = 0;
+var anim = false, moves = 0, lastMove = Date.now();
+var pret = false, commence = false, permute = false;
 function tourner(axe, sens, couche, fini) {
   if (anim) return;
   anim = true;
@@ -165,7 +166,7 @@ function tourner(axe, sens, couche, fini) {
 
 // ---- Vue ----
 var ax = -25, ay = -35;
-function vue() { cube.style.transform = 'rotateX(' + ax + 'deg) rotateY(' + ay + 'deg)'; }
+function vue() { cube.style.transform = 'scale(' + ECHELLE + ') rotateX(' + ax + 'deg) rotateY(' + ay + 'deg)'; }
 
 function lancer(cb, k, dx, dy) {
   var n = arrV(mulV(cb.mat, N[k])), an = n[0] !== 0 ? 0 : (n[1] !== 0 ? 1 : 2);
@@ -180,7 +181,10 @@ function lancer(cb, k, dx, dy) {
   var av = [0,0,0]; av[meilleur.a] = meilleur.sc >= 0 ? 1 : -1;
   var kk = [n[1]*av[2] - n[2]*av[1], n[2]*av[0] - n[0]*av[2], n[0]*av[1] - n[1]*av[0]];
   var axe = kk[0] !== 0 ? 0 : (kk[1] !== 0 ? 1 : 2);
-  tourner(axe, kk[axe], cb.pos[axe], function () { moves++; lastMove = Date.now(); pret = false; cumul = 0; });
+  tourner(axe, kk[axe], cb.pos[axe], function () {
+    moves++; lastMove = Date.now();
+    if (!commence) pret = false;
+  });
 }
 
 // ---- Signal discret (point gris + vibration) ----
@@ -194,12 +198,29 @@ function signal(sec) {
   ptT = setTimeout(function () { pt.style.opacity = '0'; }, sec * 1000);
 }
 
-// ---- Changement de stack, résolution, sortie ----
-function echanger() {
-  if (permute || !stack) return;
-  permute = true; pret = false;
-  construire(stack.faces);
+// ---- Changement de stack : face par face, quand elle est cachée ----
+var fait = {}, nbFait = 0, cible = null;
+function echangerFaces() {
+  if (!stack || permute || anim) return;
+  if (!cible) cible = carte(stack.faces);
+  var Rc = mulM(rot(0, ax * Math.PI / 180), rot(1, ay * Math.PI / 180));
+  Object.keys(NF).forEach(function (f) {
+    if (fait[f]) return;
+    if (mulV(Rc, NF[f])[2] > -0.15) return; // encore visible (ou presque)
+    cubies.forEach(function (cb) {
+      cb.st.forEach(function (s) {
+        if (!s.ext) return;
+        var nw = arrV(mulV(cb.mat, N[s.k]));
+        if (nw.join(',') !== NF[f].join(',')) return;
+        s.el.style.background = COUL[cible[cb.pos.join(',') + '|' + nw.join(',')]];
+      });
+    });
+    fait[f] = true; nbFait++; commence = true;
+  });
+  if (nbFait === 6) { permute = true; pret = false; }
 }
+
+// ---- Résolution et sortie ----
 function resoudre() {
   cubies.forEach(function (cb) {
     cb.st.forEach(function (s) {
@@ -229,7 +250,7 @@ function action(z) {
 // ---- Détection des 10 secondes ----
 setInterval(function () {
   if (!stack || permute || pret || anim) return;
-  if (moves >= MIN_COUPS && Date.now() - lastMove >= IDLE_MS) { pret = true; cumul = 0; signal(2); }
+  if (moves >= MIN_COUPS && Date.now() - lastMove >= IDLE_MS) { pret = true; signal(2); }
 }, 250);
 
 // ---- Gestes ----
@@ -264,9 +285,9 @@ scene.addEventListener('pointermove', function (e) {
   var mx = e.clientX - g.px, my = e.clientY - g.py;
   ay += mx * 0.6;
   ax = Math.max(-90, Math.min(90, ax - my * 0.6));
-  if (pret && !permute) { cumul += (Math.abs(mx) + Math.abs(my)) * 0.6; if (cumul >= SEUIL_PIVOT) echanger(); }
   g.px = e.clientX; g.py = e.clientY;
   vue();
+  if (pret && !permute) echangerFaces();
 });
 function fin() { g = null; if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } }
 scene.addEventListener('pointerup', fin);
@@ -276,4 +297,4 @@ construire(solvedFaces());
 vue();
 </script>
 </body>
-  </html>
+</html>
