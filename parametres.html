@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paramètres - Rubic</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0b0f; color: #fff; font-family: system-ui, sans-serif; padding: 16px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  h2 { font-size: 15px; color: #aaa; margin: 24px 0 8px; font-weight: 600; }
+  .ligne { display: flex; align-items: center; justify-content: space-between; background: #1a1a22; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; gap: 10px; }
+  .stack.actif { outline: 2px solid #2a9d4a; }
+  .btn { background: #2b2b36; color: #fff; border: none; border-radius: 10px; padding: 10px 14px; font-size: 16px; }
+  input[type=number] { width: 80px; padding: 8px; border-radius: 8px; border: none; background: #2b2b36; color: #fff; font-size: 16px; }
+  input[type=checkbox] { width: 24px; height: 24px; }
+  .sous { margin-left: 16px; display: none; }
+  .fonds { display: flex; gap: 12px; flex-wrap: wrap; }
+  .fond { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #444; }
+  .fond.actif { border-color: #2a9d4a; }
+  .retour { width: 100%; margin-top: 24px; padding: 16px; background: #2a9d4a; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Paramètres</h1>
+
+<h2>Stack à forcer</h2>
+<div id="stacks"></div>
+
+<h2>Menu</h2>
+<div class="ligne"><span>Masquer le menu à la prochaine ouverture</span><input type="checkbox" id="masquer"></div>
+
+<h2>Fond du cube</h2>
+<div class="fonds" id="fonds"></div>
+
+<h2>Résolution du cube</h2>
+<div class="ligne"><span>Le cube se résout à la fin</span><input type="checkbox" id="resoudre"></div>
+<div class="sous" id="sous-resoudre">
+  <div class="ligne"><span>Durée du point (s)</span><input type="number" id="r-point" min="0.5" step="0.5"></div>
+  <div class="ligne"><span>Délai avant résolution (s)</span><input type="number" id="r-delai" min="0" step="0.5"></div>
+</div>
+
+<h2>Sortie de l'écran</h2>
+<div class="ligne"><span>Le cube sort de l'écran</span><input type="checkbox" id="sortie"></div>
+<div class="sous" id="sous-sortie">
+  <div class="ligne"><span>Durée du point (s)</span><input type="number" id="s-point" min="0.5" step="0.5"></div>
+  <div class="ligne"><span>Délai avant la sortie (s)</span><input type="number" id="s-delai" min="0" step="0.5"></div>
+</div>
+
+<h2>Vibration</h2>
+<div class="ligne"><span>Vibration activée</span><input type="checkbox" id="vib"></div>
+<div class="sous" id="sous-vib">
+  <div class="ligne"><span>Durée (ms)</span><input type="number" id="v-duree" min="10" step="10"></div>
+</div>
+
+<button class="btn retour" onclick="location.href='index.html'">Retour</button>
+
+<script>
+function lire(c, d) { try { var v = localStorage.getItem(c); return v === null ? d : v; } catch (e) { return d; } }
+function ecrire(c, v) { try { localStorage.setItem(c, v); } catch (e) {} }
+
+// ---- Stacks ----
+var stacks;
+try { stacks = JSON.parse(lire('rubic_stacks', 'null')); } catch (e) { stacks = null; }
+if (!Array.isArray(stacks) || stacks.length !== 8) stacks = [null, null, null, null, null, null, null, null];
+var choisi = parseInt(lire('rubic_stack_choisi', '-1'), 10);
+
+function dessinerStacks() {
+  var zone = document.getElementById('stacks');
+  zone.innerHTML = '';
+  stacks.forEach(function (s, i) {
+    var l = document.createElement('div');
+    l.className = 'ligne stack' + (i === choisi ? ' actif' : '');
+    var t = document.createElement('span');
+    t.textContent = s ? s.nom : 'Stack ' + (i + 1) + ' (vide)';
+    va
