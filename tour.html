@@ -27,7 +27,7 @@ function lire(c, d) { try { var v = localStorage.getItem(c); return v === null ?
 function ecrire(c, v) { try { localStorage.setItem(c, v); } catch (e) {} }
 
 // ---- Réglages du tour (modifiables ici) ----
-var ECHELLE = 0.7;      // taille du cube (1 = grand, 0.5 = petit)
+var ECHELLE = 0.5;      // taille du cube (1 = grand, 0.5 = petit)
 var MIN_COUPS = 3;      // nombre de coups avant que le point puisse apparaître
 var IDLE_MS = 10000;    // 10 secondes sans toucher le cube
 
