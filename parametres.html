@@ -54,3 +54,84 @@
 </div>
 
 <a class="btn retour" href="index.html">Retour</a>
+
+<script>
+function lire(c, d) { try { var v = localStorage.getItem(c); return v === null ? d : v; } catch (e) { return d; } }
+function ecrire(c, v) { try { localStorage.setItem(c, v); } catch (e) {} }
+
+// ---- Stacks ----
+var stacks;
+try { stacks = JSON.parse(lire('rubic_stacks', 'null')); } catch (e) { stacks = null; }
+if (!Array.isArray(stacks) || stacks.length !== 8) stacks = [null, null, null, null, null, null, null, null];
+var choisi = parseInt(lire('rubic_stack_choisi', '-1'), 10);
+
+function dessinerStacks() {
+  var zone = document.getElementById('stacks');
+  zone.innerHTML = '';
+  stacks.forEach(function (s, i) {
+    var l = document.createElement('div');
+    l.className = 'ligne stack' + (i === choisi ? ' actif' : '');
+    var t = document.createElement('span');
+    t.textContent = s ? s.nom : 'Stack ' + (i + 1) + ' (vide)';
+    var b = document.createElement('a');
+    b.className = 'btn';
+    b.textContent = 'Modifier';
+    b.href = 'editeur.html?s=' + i;
+    b.onclick = function (e) { e.stopPropagation(); };
+    l.onclick = function () {
+      if (!s) { alert('Ce stack est vide. Appuie sur Modifier pour le créer.'); return; }
+      choisi = i;
+      ecrire('rubic_stack_choisi', String(i));
+      dessinerStacks();
+    };
+    l.appendChild(t);
+    l.appendChild(b);
+    zone.appendChild(l);
+  });
+}
+dessinerStacks();
+
+// ---- Fonds ----
+var couleurs = [['Noir', '#000000'], ['Blanc', '#ffffff'], ['Violet', '#5b2a86'],
+                ['Rouge', '#b3202a'], ['Orange', '#e8740c'], ['Bordeaux', '#5c1020']];
+var fond = lire('rubic_fond', '#000000');
+function dessinerFonds() {
+  var zone = document.getElementById('fonds');
+  zone.innerHTML = '';
+  couleurs.forEach(function (c) {
+    var d = document.createElement('div');
+    d.className = 'fond' + (c[1] === fond ? ' actif' : '');
+    d.style.background = c[1];
+    d.title = c[0];
+    d.onclick = function () { fond = c[1]; ecrire('rubic_fond', fond); dessinerFonds(); };
+    zone.appendChild(d);
+  });
+}
+dessinerFonds();
+
+// ---- Cases et nombres ----
+function lierCase(id, cle, defaut, sousId) {
+  var c = document.getElementById(id);
+  var s = sousId ? document.getElementById(sousId) : null;
+  c.checked = lire(cle, defaut) === 'oui';
+  function maj() { if (s) s.style.display = c.checked ? 'block' : 'none'; }
+  c.onchange = function () { ecrire(cle, c.checked ? 'oui' : 'non'); maj(); };
+  maj();
+}
+function lierNombre(id, cle, defaut) {
+  var n = document.getElementById(id);
+  n.value = lire(cle, defaut);
+  n.onchange = function () { ecrire(cle, n.value); };
+}
+lierCase('masquer', 'rubic_masquer_menu', 'non');
+lierCase('resoudre', 'rubic_resoudre', 'oui', 'sous-resoudre');
+lierNombre('r-point', 'rubic_resoudre_point', '1');
+lierNombre('r-delai', 'rubic_resoudre_delai', '3');
+lierCase('sortie', 'rubic_sortie', 'oui', 'sous-sortie');
+lierNombre('s-point', 'rubic_sortie_point', '1');
+lierNombre('s-delai', 'rubic_sortie_delai', '1');
+lierCase('vib', 'rubic_vibration', 'oui', 'sous-vib');
+lierNombre('v-duree', 'rubic_vibration_duree', '40');
+</script>
+</body>
+</html>
