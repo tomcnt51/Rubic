@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
 <title>Paramètres - Rubic</title>
 <style>
   * { box-sizing: border-box; }
@@ -12,11 +13,12 @@
   .ligne { display: flex; align-items: center; justify-content: space-between; background: #1a1a22; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; gap: 10px; }
   .stack.actif { outline: 2px solid #2a9d4a; }
   .btn { background: #2b2b36; color: #fff; border: none; border-radius: 10px; padding: 10px 14px; font-size: 16px; text-decoration: none; display: inline-block; }
+  .btn.actif { background: #2a9d4a; }
   input[type=number] { width: 80px; padding: 8px; border-radius: 8px; border: none; background: #2b2b36; color: #fff; font-size: 16px; }
   input[type=checkbox] { width: 24px; height: 24px; }
   .sous { margin-left: 16px; display: none; }
-  .fonds { display: flex; gap: 12px; flex-wrap: wrap; }
-  .fond { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #444; }
+  .fonds { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .fond { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #444; background-size: cover; background-position: center; }
   .fond.actif { border-color: #2a9d4a; }
   .retour { width: 100%; margin-top: 24px; padding: 16px; background: #2a9d4a; font-weight: 600; text-align: center; }
 </style>
@@ -32,6 +34,11 @@
 
 <h2>Fond du cube</h2>
 <div class="fonds" id="fonds"></div>
+<div class="ligne">
+  <span>Image de fond</span>
+  <span><button class="btn" id="img-choisir">Choisir une capture</button> <button class="btn" id="img-retirer">Retirer</button></span>
+</div>
+<input type="file" id="img-fichier" accept="image/*" style="display:none">
 
 <h2>Résolution du cube</h2>
 <div class="ligne"><span>Le cube se résout à la fin</span><input type="checkbox" id="resoudre"></div>
@@ -43,6 +50,7 @@
 <h2>Sortie de l'écran</h2>
 <div class="ligne"><span>Le cube sort de l'écran</span><input type="checkbox" id="sortie"></div>
 <div class="sous" id="sous-sortie">
+  <div class="ligne"><span>Effet</span><span><button class="btn" id="eff-glisse">Glisse</button> <button class="btn" id="eff-trou">Trou noir</button></span></div>
   <div class="ligne"><span>Durée du point (s)</span><input type="number" id="s-point" min="0.5" step="0.5"></div>
   <div class="ligne"><span>Délai avant la sortie (s)</span><input type="number" id="s-delai" min="0" step="0.5"></div>
 </div>
@@ -58,6 +66,7 @@
 <script>
 function lire(c, d) { try { var v = localStorage.getItem(c); return v === null ? d : v; } catch (e) { return d; } }
 function ecrire(c, v) { try { localStorage.setItem(c, v); } catch (e) {} }
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
 
 // ---- Stacks ----
 var stacks;
@@ -91,23 +100,76 @@ function dessinerStacks() {
 }
 dessinerStacks();
 
-// ---- Fonds ----
+// ---- Fonds (couleurs + image) ----
 var couleurs = [['Noir', '#000000'], ['Blanc', '#ffffff'], ['Violet', '#5b2a86'],
                 ['Rouge', '#b3202a'], ['Orange', '#e8740c'], ['Bordeaux', '#5c1020']];
-var fond = lire('rubic_fond', '#000000');
 function dessinerFonds() {
   var zone = document.getElementById('fonds');
   zone.innerHTML = '';
+  var mode = lire('rubic_fond_mode', 'couleur');
+  var fond = lire('rubic_fond', '#000000');
+  var img = lire('rubic_fond_image', '');
   couleurs.forEach(function (c) {
     var d = document.createElement('div');
-    d.className = 'fond' + (c[1] === fond ? ' actif' : '');
+    d.className = 'fond' + (mode === 'couleur' && c[1] === fond ? ' actif' : '');
     d.style.background = c[1];
-    d.title = c[0];
-    d.onclick = function () { fond = c[1]; ecrire('rubic_fond', fond); dessinerFonds(); };
+    d.onclick = function () { ecrire('rubic_fond', c[1]); ecrire('rubic_fond_mode', 'couleur'); dessinerFonds(); };
     zone.appendChild(d);
   });
+  if (img) {
+    var di = document.createElement('div');
+    di.className = 'fond' + (mode === 'image' ? ' actif' : '');
+    di.style.backgroundImage = 'url(' + img + ')';
+    di.onclick = function () { ecrire('rubic_fond_mode', 'image'); dessinerFonds(); };
+    zone.appendChild(di);
+  }
 }
 dessinerFonds();
+
+var fichier = document.getElementById('img-fichier');
+document.getElementById('img-choisir').onclick = function () { fichier.click(); };
+document.getElementById('img-retirer').onclick = function () {
+  try { localStorage.removeItem('rubic_fond_image'); } catch (e) {}
+  ecrire('rubic_fond_mode', 'couleur');
+  dessinerFonds();
+};
+fichier.onchange = function () {
+  var f = fichier.files && fichier.files[0];
+  if (!f) return;
+  var lecteur = new FileReader();
+  lecteur.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var r = Math.min(1, 1920 / Math.max(img.width, img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * r);
+      c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var data = c.toDataURL('image/jpeg', 0.85);
+      try {
+        localStorage.setItem('rubic_fond_image', data);
+        localStorage.setItem('rubic_fond_mode', 'image');
+        dessinerFonds();
+      } catch (e) {
+        alert("Impossible d'enregistrer cette image. Essaie-en une autre.");
+      }
+    };
+    img.onerror = function () { alert('Impossible de lire cette image.'); };
+    img.src = lecteur.result;
+  };
+  lecteur.readAsDataURL(f);
+  fichier.value = '';
+};
+
+// ---- Effet de sortie ----
+function majEffet() {
+  var e = lire('rubic_sortie_effet', 'glisse');
+  document.getElementById('eff-glisse').classList.toggle('actif', e === 'glisse');
+  document.getElementById('eff-trou').classList.toggle('actif', e === 'trou');
+}
+document.getElementById('eff-glisse').onclick = function () { ecrire('rubic_sortie_effet', 'glisse'); majEffet(); };
+document.getElementById('eff-trou').onclick = function () { ecrire('rubic_sortie_effet', 'trou'); majEffet(); };
+majEffet();
 
 // ---- Cases et nombres ----
 function lierCase(id, cle, defaut, sousId) {
