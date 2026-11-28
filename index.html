@@ -15,26 +15,26 @@
     align-items: center; justify-content: center; gap: 22px; padding: 24px; }
   h1 { font-size: 44px; letter-spacing: 6px; margin: 0 0 24px; font-weight: 800; }
   h1 span { color: #e63946; }
-  button { width: 80%; max-width: 320px; padding: 18px; font-size: 20px;
-    border: none; border-radius: 14px; color: #fff; font-weight: 600; }
-  #demarrer { background: #2a9d4a; }
-  #parametres { background: #2b2b36; }
+  a.btn { display: block; width: 80%; max-width: 320px; padding: 18px; font-size: 20px;
+    text-align: center; text-decoration: none; border-radius: 14px; color: #fff; font-weight: 600; }
+  .vert { background: #2a9d4a; }
+  .gris { background: #2b2b36; }
 </style>
 </head>
 <body>
 <div class="accueil">
   <h1>RUB<span>I</span>C</h1>
-  <button id="demarrer">Démarrer le tour</button>
-  <button id="parametres">Paramètres</button>
+  <a class="btn vert" href="tour.html">Démarrer le tour</a>
+  <a class="btn gris" href="parametres.html">Paramètres</a>
 </div>
 <script>
-  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+  try {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  } catch (e) {}
   // Si le menu est masqué à la prochaine ouverture, on lance le tour directement
-  if (localStorage.getItem('rubic_masquer_menu') === 'oui') {
-    location.replace('tour.html');
-  }
-  document.getElementById('demarrer').onclick = function () { location.href = 'tour.html'; };
-  document.getElementById('parametres').onclick = function () { location.href = 'parametres.html'; };
+  try {
+    if (localStorage.getItem('rubic_masquer_menu') === 'oui') location.replace('tour.html');
+  } catch (e) {}
 </script>
 </body>
 </html>
