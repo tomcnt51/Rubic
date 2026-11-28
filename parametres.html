@@ -14,12 +14,14 @@
   .stack.actif { outline: 2px solid #2a9d4a; }
   .btn { background: #2b2b36; color: #fff; border: none; border-radius: 10px; padding: 10px 14px; font-size: 16px; text-decoration: none; display: inline-block; }
   .btn.actif { background: #2a9d4a; }
-  input[type=number] { width: 80px; padding: 8px; border-radius: 8px; border: none; background: #2b2b36; color: #fff; font-size: 16px; }
+  input[type=number], select { padding: 8px; border-radius: 8px; border: none; background: #2b2b36; color: #fff; font-size: 16px; }
+  input[type=number] { width: 80px; }
   input[type=checkbox] { width: 24px; height: 24px; }
   .sous { margin-left: 16px; display: none; }
   .fonds { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
   .fond { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #444; background-size: cover; background-position: center; }
   .fond.actif { border-color: #2a9d4a; }
+  .alerte { color: #ff7777; font-size: 14px; display: none; margin: 0 0 8px; }
   .retour { width: 100%; margin-top: 24px; padding: 16px; background: #2a9d4a; font-weight: 600; text-align: center; }
 </style>
 </head>
@@ -28,6 +30,9 @@
 
 <h2>Stack à forcer</h2>
 <div id="stacks"></div>
+
+<h2>Signal de changement</h2>
+<div class="ligne"><span>Secondes sans toucher le cube avant le signal</span><input type="number" id="idle" min="3" step="1"></div>
 
 <h2>Menu</h2>
 <div class="ligne"><span>Masquer le menu à la prochaine ouverture</span><input type="checkbox" id="masquer"></div>
@@ -60,6 +65,15 @@
 <div class="sous" id="sous-vib">
   <div class="ligne"><span>Durée (ms)</span><input type="number" id="v-duree" min="10" step="10"></div>
 </div>
+
+<h2>Gestes secrets</h2>
+<div class="ligne"><span>Résolution : double tap</span>
+  <select id="z-resoudre"><option value="hg">Haut gauche</option><option value="hd">Haut droite</option><option value="bg">Bas gauche</option><option value="bd">Bas droite</option></select></div>
+<div class="ligne"><span>Sortie : double tap</span>
+  <select id="z-sortie"><option value="hg">Haut gauche</option><option value="hd">Haut droite</option><option value="bg">Bas gauche</option><option value="bd">Bas droite</option></select></div>
+<div class="ligne"><span>Retour au menu : appui long</span>
+  <select id="z-menu"><option value="hg">Haut gauche</option><option value="hd">Haut droite</option><option value="bg">Bas gauche</option><option value="bd">Bas droite</option></select></div>
+<p class="alerte" id="alerte">La résolution et la sortie sont au même endroit : seule la résolution marchera.</p>
 
 <a class="btn retour" href="index.html">Retour</a>
 
@@ -171,7 +185,7 @@ document.getElementById('eff-glisse').onclick = function () { ecrire('rubic_sort
 document.getElementById('eff-trou').onclick = function () { ecrire('rubic_sortie_effet', 'trou'); majEffet(); };
 majEffet();
 
-// ---- Cases et nombres ----
+// ---- Cases, nombres, choix ----
 function lierCase(id, cle, defaut, sousId) {
   var c = document.getElementById(id);
   var s = sousId ? document.getElementById(sousId) : null;
@@ -185,6 +199,16 @@ function lierNombre(id, cle, defaut) {
   n.value = lire(cle, defaut);
   n.onchange = function () { ecrire(cle, n.value); };
 }
+function verifier() {
+  var a = lire('rubic_zone_resoudre', 'hd'), b = lire('rubic_zone_sortie', 'hg');
+  document.getElementById('alerte').style.display = a === b ? 'block' : 'none';
+}
+function lierChoix(id, cle, defaut) {
+  var s = document.getElementById(id);
+  s.value = lire(cle, defaut);
+  s.onchange = function () { ecrire(cle, s.value); verifier(); };
+}
+lierNombre('idle', 'rubic_idle', '10');
 lierCase('masquer', 'rubic_masquer_menu', 'non');
 lierCase('resoudre', 'rubic_resoudre', 'oui', 'sous-resoudre');
 lierNombre('r-point', 'rubic_resoudre_point', '1');
@@ -194,6 +218,10 @@ lierNombre('s-point', 'rubic_sortie_point', '1');
 lierNombre('s-delai', 'rubic_sortie_delai', '1');
 lierCase('vib', 'rubic_vibration', 'oui', 'sous-vib');
 lierNombre('v-duree', 'rubic_vibration_duree', '40');
+lierChoix('z-resoudre', 'rubic_zone_resoudre', 'hd');
+lierChoix('z-sortie', 'rubic_zone_sortie', 'hg');
+lierChoix('z-menu', 'rubic_zone_menu', 'bd');
+verifier();
 </script>
 </body>
 </html>
