@@ -13,7 +13,6 @@
   .ligne { display: flex; align-items: center; justify-content: space-between; background: #1a1a22; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; gap: 10px; }
   .stack.actif { outline: 2px solid #2a9d4a; }
   .btn { background: #2b2b36; color: #fff; border: none; border-radius: 10px; padding: 10px 14px; font-size: 16px; text-decoration: none; display: inline-block; }
-  .btn.actif { background: #2a9d4a; }
   input[type=number], select { padding: 8px; border-radius: 8px; border: none; background: #2b2b36; color: #fff; font-size: 16px; }
   input[type=number] { width: 80px; }
   input[type=checkbox] { width: 24px; height: 24px; }
@@ -22,6 +21,9 @@
   .fond { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #444; background-size: cover; background-position: center; }
   .fond.actif { border-color: #2a9d4a; }
   .alerte { color: #ff7777; font-size: 14px; display: none; margin: 0 0 8px; }
+  .apercu-zone { display: flex; flex-direction: column; align-items: center; margin: 4px 0 8px; gap: 6px; }
+  #apercu { border: 2px dashed #555; border-radius: 14px; max-width: 100%; }
+  .legende { color: #777; font-size: 13px; }
   .retour { width: 100%; margin-top: 24px; padding: 16px; background: #2a9d4a; font-weight: 600; text-align: center; }
 </style>
 </head>
@@ -33,6 +35,10 @@
 
 <h2>Signal de changement</h2>
 <div class="ligne"><span>Secondes sans toucher le cube avant le signal</span><input type="number" id="idle" min="3" step="1"></div>
+
+<h2>Taille du cube</h2>
+<div class="ligne"><span>Taille : <b id="taille-val">70</b> %</span><input type="range" id="taille" min="30" max="110" step="5" style="flex:1; max-width:55%"></div>
+<div class="apercu-zone"><div id="apercu"></div><span class="legende">Encombrement approximatif du cube à l'écran</span></div>
 
 <h2>Menu</h2>
 <div class="ligne"><span>Masquer le menu à la prochaine ouverture</span><input type="checkbox" id="masquer"></div>
@@ -55,7 +61,15 @@
 <h2>Sortie de l'écran</h2>
 <div class="ligne"><span>Le cube sort de l'écran</span><input type="checkbox" id="sortie"></div>
 <div class="sous" id="sous-sortie">
-  <div class="ligne"><span>Effet</span><span><button class="btn" id="eff-glisse">Glisse</button> <button class="btn" id="eff-trou">Trou noir</button></span></div>
+  <div class="ligne"><span>Effet</span>
+    <select id="effet">
+      <option value="droite">Glisse vers la droite</option>
+      <option value="gauche">Glisse vers la gauche</option>
+      <option value="haut">Glisse vers le haut</option>
+      <option value="bas">Glisse vers le bas</option>
+      <option value="eclair">Éclair</option>
+      <option value="trou">Trou noir</option>
+    </select></div>
   <div class="ligne"><span>Durée du point (s)</span><input type="number" id="s-point" min="0.5" step="0.5"></div>
   <div class="ligne"><span>Délai avant la sortie (s)</span><input type="number" id="s-delai" min="0" step="0.5"></div>
 </div>
@@ -113,6 +127,18 @@ function dessinerStacks() {
   });
 }
 dessinerStacks();
+
+// ---- Taille du cube ----
+var tr = document.getElementById('taille'), tv = document.getElementById('taille-val'), ap = document.getElementById('apercu');
+function majTaille() {
+  tv.textContent = tr.value;
+  var d = Math.round(380 * tr.value / 100);
+  ap.style.width = d + 'px';
+  ap.style.height = d + 'px';
+}
+tr.value = lire('rubic_taille', '70');
+tr.oninput = function () { ecrire('rubic_taille', tr.value); majTaille(); };
+majTaille();
 
 // ---- Fonds (couleurs + image) ----
 var couleurs = [['Noir', '#000000'], ['Blanc', '#ffffff'], ['Violet', '#5b2a86'],
@@ -176,14 +202,11 @@ fichier.onchange = function () {
 };
 
 // ---- Effet de sortie ----
-function majEffet() {
-  var e = lire('rubic_sortie_effet', 'glisse');
-  document.getElementById('eff-glisse').classList.toggle('actif', e === 'glisse');
-  document.getElementById('eff-trou').classList.toggle('actif', e === 'trou');
-}
-document.getElementById('eff-glisse').onclick = function () { ecrire('rubic_sortie_effet', 'glisse'); majEffet(); };
-document.getElementById('eff-trou').onclick = function () { ecrire('rubic_sortie_effet', 'trou'); majEffet(); };
-majEffet();
+var eff = document.getElementById('effet');
+var e0 = lire('rubic_sortie_effet', 'droite');
+if (e0 === 'glisse') e0 = 'droite';
+eff.value = e0;
+eff.onchange = function () { ecrire('rubic_sortie_effet', eff.value); };
 
 // ---- Cases, nombres, choix ----
 function lierCase(id, cle, defaut, sousId) {
