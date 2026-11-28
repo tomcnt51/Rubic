@@ -9,21 +9,40 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
   body { background: #000; user-select: none; -webkit-user-select: none; }
-  #trou { position: fixed; left: 50%; top: 50%; width: 400px; height: 400px; margin: -200px 0 0 -200px; border-radius: 50%;
-    background: radial-gradient(circle, #000 0%, #000 48%, rgba(120,60,200,0.6) 58%, rgba(40,10,80,0.35) 66%, rgba(0,0,0,0) 74%);
-    transform: scale(0); opacity: 0; pointer-events: none; }
-  #scene { position: fixed; top: 0; left: 0; right: 0; bottom: 0; perspective: 900px; touch-action: none; overflow: hidden; }
+
+  /* Trou noir */
+  #trou { position: fixed; left: 50%; top: 50%; width: 400px; height: 400px; margin: -200px 0 0 -200px;
+    transform: scale(0); opacity: 0; pointer-events: none; z-index: 0; }
+  #trou div { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; }
+  .t-halo { width: 100%; height: 100%;
+    background: radial-gradient(circle closest-side, rgba(255,170,70,0.30) 0%, rgba(255,120,30,0.12) 50%, rgba(0,0,0,0) 100%); }
+  .t-dback, .t-dfront { width: 100%; height: 26%; filter: blur(1.5px);
+    background: radial-gradient(ellipse closest-side, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 43%, rgba(255,150,50,0.9) 47%,
+      rgba(255,228,175,1) 52%, rgba(255,110,30,0.75) 63%, rgba(110,30,0,0.3) 80%, rgba(0,0,0,0) 100%);
+    -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,1), rgba(0,0,0,0.5));
+    mask-image: linear-gradient(90deg, rgba(0,0,0,1), rgba(0,0,0,0.5)); }
+  .t-dfront { clip-path: inset(50% 0 0 0); }
+  .t-ombre { width: 44%; height: 44%; background: #000; box-shadow: 0 0 18px 4px rgba(255,190,110,0.55); }
+  .t-anneau { width: 52%; height: 52%; filter: blur(1px);
+    background: radial-gradient(circle closest-side, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 80%, rgba(255,205,140,0.95) 86%,
+      rgba(255,140,50,0.45) 93%, rgba(0,0,0,0) 100%); }
+
+  /* Éclair */
+  #eclair { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5; }
+
+  #scene { position: fixed; top: 0; left: 0; right: 0; bottom: 0; perspective: 900px; touch-action: none; overflow: hidden; z-index: 1; }
   #slide { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transition: transform 0.9s ease-in; }
   #cube { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
   .cubie { position: absolute; left: -45px; top: -45px; width: 90px; height: 90px; transform-style: preserve-3d; }
   .st { position: absolute; left: 0; top: 0; width: 90px; height: 90px; backface-visibility: hidden; border-radius: 10px; box-shadow: inset 0 0 0 4px #0a0a0a; }
-  #point { position: fixed; left: 14px; bottom: 14px; width: 10px; height: 10px; border-radius: 50%; background: #777; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
-  #msg { position: fixed; top: 12px; left: 0; right: 0; text-align: center; color: #888; font: 14px system-ui, sans-serif; pointer-events: none; }
+  #point { position: fixed; left: 14px; bottom: 14px; width: 10px; height: 10px; border-radius: 50%; background: #777; opacity: 0; transition: opacity 0.4s; pointer-events: none; z-index: 3; }
+  #msg { position: fixed; top: 12px; left: 0; right: 0; text-align: center; color: #888; font: 14px system-ui, sans-serif; pointer-events: none; z-index: 3; }
 </style>
 </head>
 <body>
-<div id="trou"></div>
+<div id="trou"><div class="t-halo"></div><div class="t-dback"></div><div class="t-ombre"></div><div class="t-anneau"></div><div class="t-dfront"></div></div>
 <div id="scene"><div id="slide"><div id="cube"></div></div></div>
+<div id="eclair"></div>
 <div id="point"></div>
 <div id="msg"></div>
 
@@ -33,13 +52,13 @@ function ecrire(c, v) { try { localStorage.setItem(c, v); } catch (e) {} }
 function nombre(cle, defaut) { var v = parseFloat(lire(cle, String(defaut))); return isNaN(v) ? defaut : v; }
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
 
-// ---- Réglages du tour ----
-var ECHELLE = 0.7;                          // taille du cube (1 = grand, 0.5 = petit)
-var MIN_COUPS = 3;                          // nombre de coups avant que le point puisse apparaître
-var IDLE_MS = nombre('rubic_idle', 10) * 1000;  // secondes sans toucher (réglé dans Paramètres)
-var ZR = lire('rubic_zone_resoudre', 'hd'); // double tap : résolution
-var ZS = lire('rubic_zone_sortie', 'hg');   // double tap : sortie
-var ZM = lire('rubic_zone_menu', 'bd');     // appui long : retour au menu
+// ---- Réglages du tour (tout se règle dans Paramètres) ----
+var ECHELLE = Math.max(0.3, Math.min(1.1, nombre('rubic_taille', 70) / 100));
+var MIN_COUPS = 3;                              // nombre de coups avant que le point puisse apparaître
+var IDLE_MS = nombre('rubic_idle', 10) * 1000;  // secondes sans toucher
+var ZR = lire('rubic_zone_resoudre', 'hd');     // double tap : résolution
+var ZS = lire('rubic_zone_sortie', 'hg');       // double tap : sortie
+var ZM = lire('rubic_zone_menu', 'bd');         // appui long : retour au menu
 
 var S = 90;
 var COUL = { W: '#ffffff', Y: '#ffd500', G: '#009b48', B: '#0046ad', R: '#b71234', O: '#ff5800' };
@@ -236,7 +255,7 @@ function echangerFaces() {
   if (nbFait === 6) { permute = true; pret = false; }
 }
 
-// ---- Résolution et sortie ----
+// ---- Résolution ----
 function resoudre() {
   cubies.forEach(function (cb) {
     cb.st.forEach(function (s) {
@@ -247,29 +266,58 @@ function resoudre() {
     });
   });
 }
+
+// ---- Sortie ----
 function sortir() {
   var sl = document.getElementById('slide');
-  if (lire('rubic_sortie_effet', 'glisse') === 'trou') {
+  var e = lire('rubic_sortie_effet', 'droite');
+  if (e === 'glisse') e = 'droite';
+  var W = innerWidth, H = innerHeight;
+
+  if (e === 'trou') {
     var t = document.getElementById('trou');
+    var D = Math.max(260, Math.round(3 * S * ECHELLE * 2.3));
+    t.style.width = D + 'px';
+    t.style.height = D + 'px';
+    t.style.margin = (-D / 2) + 'px 0 0 ' + (-D / 2) + 'px';
     // 1) le trou noir apparaît doucement autour du cube
-    t.style.transition = 'transform 1.8s ease-out, opacity 1.8s ease-out';
+    t.style.transition = 'transform 2.2s ease-out, opacity 2.2s ease-out';
     t.style.opacity = '1';
     t.style.transform = 'scale(1)';
-    // 2) le cube est aspiré en tournant
+    // 2) le cube rétrécit vers le centre, sans tourner
     setTimeout(function () {
-      sl.style.transition = 'transform 1.1s ease-in';
-      sl.style.transform = 'scale(0.01) rotate(540deg)';
-    }, 1900);
-    // 3) le trou se referme et disparaît
+      sl.style.transition = 'transform 1.3s cubic-bezier(.5,0,.9,.6)';
+      sl.style.transform = 'scale(0.01)';
+      setTimeout(function () { t.style.zIndex = '2'; }, 900);
+    }, 2300);
+    // 3) le trou se referme
     setTimeout(function () {
-      t.style.transition = 'transform 0.9s ease-in, opacity 0.9s ease-in';
-      t.style.transform = 'scale(0.05)';
+      t.style.transition = 'transform 1.4s ease-in, opacity 1.4s ease-in';
+      t.style.transform = 'scale(0.1)';
       t.style.opacity = '0';
-    }, 3100);
+    }, 3800);
+
+  } else if (e === 'eclair') {
+    var fl = document.getElementById('eclair');
+    fl.style.transition = 'opacity 0.07s linear';
+    fl.style.opacity = '1';
+    setTimeout(function () {
+      sl.style.visibility = 'hidden';
+      fl.style.transition = 'opacity 0.6s ease-out';
+      fl.style.opacity = '0';
+    }, 90);
+
   } else {
-    sl.style.transform = 'translateX(' + (innerWidth * 1.2) + 'px)';
+    var dep = {
+      droite: 'translateX(' + (W * 1.2) + 'px)',
+      gauche: 'translateX(' + (-W * 1.2) + 'px)',
+      haut: 'translateY(' + (-H * 1.2) + 'px)',
+      bas: 'translateY(' + (H * 1.2) + 'px)'
+    };
+    sl.style.transform = dep[e] || dep.droite;
   }
 }
+
 function action(z) {
   if (z === ZR) {
     if (lire('rubic_resoudre', 'oui') !== 'oui') return;
